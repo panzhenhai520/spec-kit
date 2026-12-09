@@ -29,7 +29,38 @@ provides:
         - scripts/hub_flow.py
         - scripts/codegraph_impact.py
         - scripts/local_store.py
-        - vendor/codegraph
+        - vendor/PROVENANCE.md
+        - vendor/codegraph/__init__.py
+        - vendor/codegraph/__pycache__/__init__.cpython-312.pyc
+        - vendor/codegraph/__pycache__/core.cpython-312.pyc
+        - vendor/codegraph/__pycache__/detect.cpython-312.pyc
+        - vendor/codegraph/__pycache__/git.cpython-312.pyc
+        - vendor/codegraph/__pycache__/langs.cpython-312.pyc
+        - vendor/codegraph/__pycache__/modmap.cpython-312.pyc
+        - vendor/codegraph/__pycache__/resolve.cpython-312.pyc
+        - vendor/codegraph/__pycache__/scan.cpython-312.pyc
+        - vendor/codegraph/__pycache__/store.cpython-312.pyc
+        - vendor/codegraph/cli.py
+        - vendor/codegraph/core.py
+        - vendor/codegraph/detect.py
+        - vendor/codegraph/expand.py
+        - vendor/codegraph/git.py
+        - vendor/codegraph/langs.py
+        - vendor/codegraph/modmap.py
+        - vendor/codegraph/neo.py
+        - vendor/codegraph/resolve.py
+        - vendor/codegraph/scan.py
+        - vendor/codegraph/specs/c.yaml
+        - vendor/codegraph/specs/cpp.yaml
+        - vendor/codegraph/specs/csharp.yaml
+        - vendor/codegraph/specs/go.yaml
+        - vendor/codegraph/specs/java.yaml
+        - vendor/codegraph/specs/javascript.yaml
+        - vendor/codegraph/specs/python.yaml
+        - vendor/codegraph/specs/rust.yaml
+        - vendor/codegraph/specs/scala.yaml
+        - vendor/codegraph/specs/typescript.yaml
+        - vendor/codegraph/store.py
     - name: "speckit.hub-flow.triage"
       file: "commands/speckit.hub-flow.triage.md"
       description: "失败分型: 立分型单骨架（判定要点清单）; 裁定后按代码 bug / 规范缺陷回写状态"
