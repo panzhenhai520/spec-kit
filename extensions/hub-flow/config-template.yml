@@ -1,0 +1,5 @@
+# hub-flow 配置（安装后位于 .specify/extensions/hub-flow/hub-flow-config.yml）
+# 操作者标识: 写进每条 transition 的 operator 字段；留空则用命令 --operator 参数
+operator: ""
+# 状态文件名（相对 feature 目录）
+state_file: "hub-state.json"

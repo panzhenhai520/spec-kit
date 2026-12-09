@@ -1,0 +1,58 @@
+schema_version: "1.0"
+
+extension:
+  id: "hub-flow"
+  name: "Hub Flow（中枢协同层）"
+  version: "1.0.0"
+  description: "中枢协同层工件: 状态同步（证据驱动流转）、变更单（冻结+spec_version）、失败分型（代码 bug / 规范缺陷），按 SDD v2 文件式任务流口径落盘"
+  category: "process"
+  effect: "read-write"
+  author: "panzhenhai520（人海科技总部）"
+  repository: "https://github.com/panzhenhai520/spec-kit"
+  license: "MIT"
+  homepage: "https://github.com/panzhenhai520/spec-kit"
+
+requires:
+  speckit_version: ">=1.4.9"
+
+provides:
+  commands:
+    - name: "speckit.hub-flow.sync-status"
+      file: "commands/speckit.hub-flow.sync-status.md"
+      description: "状态同步: 读 feature 的 tasks.md 完成度与 converge 终判，按证据产出中枢状态机流转记录（无证据不流转）"
+      resources:
+        - scripts/hub_flow.py
+    - name: "speckit.hub-flow.change"
+      file: "commands/speckit.hub-flow.change.md"
+      description: "立变更单: 冻结在办 feature、spec_version 递增、生成影响清单骨架（条目留空待人裁定）"
+      resources:
+        - scripts/hub_flow.py
+    - name: "speckit.hub-flow.triage"
+      file: "commands/speckit.hub-flow.triage.md"
+      description: "失败分型: 立分型单骨架（判定要点清单）; 裁定后按代码 bug / 规范缺陷回写状态"
+      resources:
+        - scripts/hub_flow.py
+  config:
+    - name: "hub-flow-config.yml"
+      template: "config-template.yml"
+      description: "hub-flow 配置（操作者标识等）"
+      required: false
+
+hooks:
+  after_implement:
+    command: "speckit.hub-flow.sync-status"
+    optional: true
+    prompt: "实现完成，是否同步一次中枢状态（按证据产出流转记录）？"
+    description: "implement 后提示做一次状态同步"
+    condition: null
+
+tags:
+  - "hub"
+  - "governance"
+  - "state-machine"
+  - "change-management"
+  - "triage"
+
+defaults:
+  state_file: "hub-state.json"
+  evidence_required: true

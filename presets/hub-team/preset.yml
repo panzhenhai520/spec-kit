@@ -1,0 +1,42 @@
+schema_version: "1.0"
+
+preset:
+  id: "hub-team"
+  name: "Hub Team（总部团队规范）"
+  version: "1.0.0"
+  description: "总部团队 preset: 章程要点（效率优先、实物验收、凭据不入仓）并入宪法模板, 技术方案与选型调研并入 plan 模板, 规格溯源区与任务证据注记（中文）"
+  author: "panzhenhai520（人海科技总部）"
+  repository: "https://github.com/panzhenhai520/spec-kit"
+  license: "MIT"
+
+requires:
+  speckit_version: ">=1.4.9"
+
+provides:
+  templates:
+    - type: "template"
+      name: "constitution-template"
+      file: "templates/constitution-hub-append.md"
+      description: "宪法模板追加: 总部章程要点（效率优先、实物验收、凭据纪律、无证据不流转）"
+      strategy: "append"
+    - type: "template"
+      name: "plan-template"
+      file: "templates/plan-research-append.md"
+      description: "plan 模板追加: 技术方案与选型调研一节（候选、对比口径、选型结论与回滚口径）"
+      strategy: "append"
+    - type: "template"
+      name: "spec-template"
+      file: "templates/spec-trace-append.md"
+      description: "spec 模板追加: 溯源区（spec_version / 来源任务 / 源状态）与中文写作注记"
+      strategy: "append"
+    - type: "template"
+      name: "tasks-template"
+      file: "templates/tasks-evidence-append.md"
+      description: "tasks 模板追加: 证据要求注记（每项完成须落盘证据路径）"
+      strategy: "append"
+
+tags:
+  - "hub"
+  - "governance"
+  - "chinese"
+  - "team"

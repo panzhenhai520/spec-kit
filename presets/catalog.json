@@ -48,6 +48,29 @@
         "templates",
         "compatibility"
       ]
+    },
+    "hub-team": {
+      "name": "Hub Team（总部团队规范）",
+      "id": "hub-team",
+      "version": "1.0.0",
+      "description": "总部团队 preset: 章程要点并入宪法模板, 技术方案与选型调研并入 plan 模板, 规格溯源区与任务证据注记（中文）",
+      "author": "panzhenhai520",
+      "repository": "https://github.com/panzhenhai520/spec-kit",
+      "license": "MIT",
+      "bundled": true,
+      "requires": {
+        "speckit_version": ">=1.4.9"
+      },
+      "provides": {
+        "commands": 0,
+        "templates": 4
+      },
+      "tags": [
+        "hub",
+        "governance",
+        "chinese",
+        "team"
+      ]
     }
   }
 }
