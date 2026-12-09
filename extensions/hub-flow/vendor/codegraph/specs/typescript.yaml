@@ -1,0 +1,26 @@
+language: typescript
+grammar: typescript
+extensions: [.ts, .mts, .cts]
+grammar_by_ext: {.tsx: tsx}
+extra_extensions: [.tsx]
+scope_nodes: [function_declaration, generator_function_declaration, method_definition, arrow_function, function_expression, function]
+export: export_keyword
+test_paths: ['\.test\.tsx?$', '\.spec\.tsx?$', '(^|/)tests?/', '(^|/)__tests__/']
+queries:
+  defs: |
+    (function_declaration name: (identifier) @def.function)
+    (generator_function_declaration name: (identifier) @def.function)
+    (class_declaration name: (type_identifier) @def.class)
+    (abstract_class_declaration name: (type_identifier) @def.class)
+    (interface_declaration name: (type_identifier) @def.type)
+    (type_alias_declaration name: (type_identifier) @def.type)
+    (enum_declaration name: (identifier) @def.type)
+    (variable_declarator name: (identifier) @def.var)
+    (method_definition name: (property_identifier) @def.method)
+    (internal_module name: (identifier) @def.namespace)
+  imports: |
+    (import_statement) @import
+    (export_statement source: (string)) @import
+  export_clauses: |
+    (export_statement (export_clause (export_specifier) @spec))
+    (export_statement "default" @default)

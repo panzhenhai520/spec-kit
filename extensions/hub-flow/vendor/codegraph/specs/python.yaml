@@ -1,0 +1,24 @@
+# Per-language extraction spec: tree-sitter grammar + queries. Captures:
+#   @def.<kind>    the NAME node of a definition (kind: function class method type var field ...)
+#   @import        the whole import node (interpreted by the language's import reader in codegraph/scan.py)
+#   @package       the package / namespace name of the file (Go, Java, C#)
+#   @ref.q/@ref.n  qualified reference qualifier.name (used for cross-module interface checks)
+language: python
+grammar: python
+extensions: [.py, .pyi]
+scope_nodes: [function_definition, class_definition]   # a def inside these is not top level
+export: not_underscore            # top-level names not starting with "_"; __all__ narrows it
+test_paths: ['(^|/)tests?/', '(^|/)test_[^/]*\.py$', '_test\.py$', '(^|/)conftest\.py$']
+queries:
+  defs: |
+    (function_definition name: (identifier) @def.function)
+    (class_definition name: (identifier) @def.class)
+    (assignment left: (identifier) @def.var)
+    (assignment left: (pattern_list (identifier) @def.var))
+    (assignment left: (tuple_pattern (identifier) @def.var))
+  imports: |
+    (import_statement) @import
+    (import_from_statement) @import
+  dunder_all: |
+    (assignment left: (identifier) @n right: (list) @v)
+    (assignment left: (identifier) @n right: (tuple) @v)

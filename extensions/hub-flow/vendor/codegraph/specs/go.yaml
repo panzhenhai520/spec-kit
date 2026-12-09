@@ -1,0 +1,30 @@
+language: go
+grammar: go
+extensions: [.go]
+scope_nodes: [function_declaration, method_declaration, func_literal]
+export: capitalized
+test_paths: ['_test\.go$', '(^|/)testdata/']
+queries:
+  package: |
+    (package_clause (package_identifier) @package)
+  defs: |
+    (function_declaration name: (identifier) @def.function)
+    (method_declaration name: (field_identifier) @def.method)
+    (type_spec name: (type_identifier) @def.type)
+    (type_alias name: (type_identifier) @def.type)
+    (const_spec name: (identifier) @def.const)
+    (var_spec name: (identifier) @def.var)
+  imports: |
+    (import_spec) @import
+  locals: |
+    (short_var_declaration left: (expression_list (identifier) @l))
+    (parameter_declaration name: (identifier) @l)
+    (variadic_parameter_declaration name: (identifier) @l)
+    (var_spec name: (identifier) @l)
+    (const_spec name: (identifier) @l)
+    (range_clause left: (expression_list (identifier) @l))
+    (type_switch_statement alias: (expression_list (identifier) @l))
+    (receive_statement left: (expression_list (identifier) @l))
+  refs: |
+    (selector_expression operand: (identifier) @ref.q field: (field_identifier) @ref.n)
+    (qualified_type package: (package_identifier) @ref.q name: (type_identifier) @ref.n)

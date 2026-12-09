@@ -1,0 +1,15 @@
+language: cpp
+grammar: cpp
+extensions: [.cc, .cpp, .cxx, .hpp, .hh, .hxx]
+scope_nodes: [function_definition, lambda_expression]
+export: c_linkage
+test_paths: ['(^|/)tests?/', '_test\.cc$', '_unittest\.cc$']
+queries:
+  defs: |
+    (function_definition declarator: (function_declarator declarator: (identifier) @def.function))
+    (function_definition declarator: (function_declarator declarator: (qualified_identifier) @def.method))
+    (class_specifier name: (type_identifier) @def.class body: (_))
+    (struct_specifier name: (type_identifier) @def.class body: (_))
+    (namespace_definition name: (namespace_identifier) @def.namespace)
+  imports: |
+    (preproc_include) @import

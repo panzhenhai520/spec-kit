@@ -1,0 +1,14 @@
+language: c
+grammar: c
+extensions: [.c, .h]
+scope_nodes: [function_definition]
+export: c_linkage                 # non-static definitions, and everything declared in a header
+test_paths: ['(^|/)tests?/', '_test\.c$']
+queries:
+  defs: |
+    (function_definition declarator: (function_declarator declarator: (identifier) @def.function))
+    (declaration declarator: (function_declarator declarator: (identifier) @def.function))
+    (struct_specifier name: (type_identifier) @def.type body: (_))
+    (type_definition declarator: (type_identifier) @def.type)
+  imports: |
+    (preproc_include) @import

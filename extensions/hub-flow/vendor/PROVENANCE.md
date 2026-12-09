@@ -37,8 +37,19 @@ fb3a69cb96177a3765324041185e85eb  neo.py
 23f846ae14ade0fc39fbb48b22321c82  resolve.py
 fa100acdf494f35f4ef60955adf511e1  scan.py
 780020cbc60d9c36e6255210b1abe485  store.py
+c692e2a31032cd6ff1c7514301e48b81  specs/c.yaml
+ffe2f5f17fb210447a9b80edaad124e5  specs/cpp.yaml
+8fba0d4023dd01110958ab25708fa71f  specs/csharp.yaml
+e642fc1ceada1fcfeb70b65ddb5f2fef  specs/go.yaml
+d7d8ee7c0b66d851f439cd01682d0db5  specs/java.yaml
+2d569d133fd7500104c5b9b72c4b447c  specs/javascript.yaml
+bae73e35943a9bc0da24c4b387a8b557  specs/python.yaml
+bbf699493b48849b4121d35befe0e8ad  specs/rust.yaml
+1c18aed91a36422ccb073da9e39b2f41  specs/scala.yaml
+4119dd0ad2dffb4cc71ea5bb3a29980f  specs/typescript.yaml
 ```
-（specs/*.yaml 同为原样拷贝，入库时与源头逐一比对一致。）
+（注意：上游 .gitignore 的 `specs/` 曾把 vendored specs/*.yaml 挡在
+git 之外，已在 .gitignore 加否定规则放行本目录；入库以本表为准。）
 
 ## 运行时依赖（按其原要求登记）
 

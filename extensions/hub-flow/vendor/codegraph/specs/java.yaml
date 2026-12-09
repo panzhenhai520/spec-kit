@@ -1,0 +1,21 @@
+language: java
+grammar: java
+extensions: [.java]
+scope_nodes: [method_declaration, constructor_declaration, lambda_expression, object_creation_expression]
+export: public_modifier
+test_paths: ['(^|/)src/test/', '(^|/)test/', 'Test\.java$', 'Tests\.java$']
+queries:
+  package: |
+    (package_declaration (scoped_identifier) @package)
+    (package_declaration (identifier) @package)
+  defs: |
+    (class_declaration name: (identifier) @def.class)
+    (interface_declaration name: (identifier) @def.class)
+    (enum_declaration name: (identifier) @def.class)
+    (record_declaration name: (identifier) @def.class)
+    (annotation_type_declaration name: (identifier) @def.class)
+    (method_declaration name: (identifier) @def.method)
+    (constructor_declaration name: (identifier) @def.method)
+    (field_declaration declarator: (variable_declarator name: (identifier) @def.field))
+  imports: |
+    (import_declaration) @import

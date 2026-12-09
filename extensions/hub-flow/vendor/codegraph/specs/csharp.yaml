@@ -1,0 +1,19 @@
+language: csharp
+grammar: csharp
+extensions: [.cs]
+scope_nodes: [method_declaration, constructor_declaration, lambda_expression, local_function_statement]
+export: public_modifier
+test_paths: ['(^|/)tests?/', 'Tests?\.cs$', '\.Tests?/']
+queries:
+  package: |
+    (namespace_declaration name: (_) @package)
+    (file_scoped_namespace_declaration name: (_) @package)
+  defs: |
+    (class_declaration name: (identifier) @def.class)
+    (interface_declaration name: (identifier) @def.class)
+    (struct_declaration name: (identifier) @def.class)
+    (enum_declaration name: (identifier) @def.class)
+    (record_declaration name: (identifier) @def.class)
+    (method_declaration name: (identifier) @def.method)
+  imports: |
+    (using_directive) @import

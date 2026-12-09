@@ -60,3 +60,5 @@ docs/dev
 .grok/
 .specify/
 specs/
+!extensions/hub-flow/vendor/codegraph/specs/
+!extensions/hub-flow/vendor/codegraph/specs/*.yaml

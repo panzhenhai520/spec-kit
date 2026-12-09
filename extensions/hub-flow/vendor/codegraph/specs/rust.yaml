@@ -1,0 +1,17 @@
+language: rust
+grammar: rust
+extensions: [.rs]
+scope_nodes: [function_item, closure_expression]
+export: pub_keyword
+test_paths: ['(^|/)tests/', '(^|/)benches/']
+queries:
+  defs: |
+    (function_item name: (identifier) @def.function)
+    (struct_item name: (type_identifier) @def.type)
+    (enum_item name: (type_identifier) @def.type)
+    (trait_item name: (type_identifier) @def.type)
+    (type_item name: (type_identifier) @def.type)
+    (const_item name: (identifier) @def.const)
+    (mod_item name: (identifier) @def.module)
+  imports: |
+    (use_declaration) @import
