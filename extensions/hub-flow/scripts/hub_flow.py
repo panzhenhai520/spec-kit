@@ -268,7 +268,7 @@ def _impact_computed(imp: dict) -> str:
         lines.append("| # | 受影响模块 | 影响层级 | 证据（依赖边链） | 处置（待裁定） |")
         lines.append("|---|---|---|---|---|")
         for i, it in enumerate(items, 1):
-            chain = " → ".join(
+            chain = " ".join(
                 f"`{_mname(h['from'])}` →(import×{h['weight']}" + (f"，lazy×{h['lazy_weight']}" if h['lazy_weight'] else "") + ")"
                 for h in it["chain"])
             last = it["chain"][-1]
