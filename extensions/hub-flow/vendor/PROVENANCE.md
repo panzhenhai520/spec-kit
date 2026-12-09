@@ -7,8 +7,11 @@
 
 - 源头：P5D 项目生产代码 `.18:/srv/p5d-app/codegraph/`
   （容器 `p5d-t1271-p5d`，2026-12-09 取出）。
-- 对照副本：`.18:/srv/p5d-data/material/food-hg/src/codegraph/`——同一
-  代码的较早修订（store 同为 PostgreSQL 版），本包以生产副本为准。
+- 对照副本：`.18:/srv/p5d-data/material/food-hg/src/codegraph/`——经
+  逐文件核对，与生产副本内容相同、仅行尾为 LF（生产副本为 CRLF；
+  12 个 .py 的 LF 归一化 md5 与 food-hg 逐一相等）。本包以生产副本
+  的原始字节为准，仓库 `.gitattributes` 已对 vendor 子树关文本归一化
+  （`-text`），保证入库 blob 与源头 md5 一致。
 - 原作者：**高斯**（总部执行智能体 Grok Bot）；后集成进 P5D 项目，
   在 P5D 内以 `p5d code map|update|gaps|expand|tree` 子命令形态运行，
   是「主动式缺口检测驱动引擎」的代码侧扫描器组（五大家族检测器中

@@ -7,3 +7,6 @@
 .specify/memory/constitution.md -whitespace
 
 .github/workflows/*.lock.yml linguist-generated=true
+
+# Vendored codegraph: byte fidelity required (provenance checksums), no text normalization
+extensions/hub-flow/vendor/** -text
