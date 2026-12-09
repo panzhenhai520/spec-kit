@@ -80,8 +80,8 @@
     "hub-flow": {
       "name": "Hub Flow（中枢协同层）",
       "id": "hub-flow",
-      "version": "1.0.0",
-      "description": "中枢协同层工件: 状态同步（证据驱动流转）、变更单（冻结+spec_version）、失败分型（代码 bug / 规范缺陷），按 SDD v2 文件式任务流口径落盘",
+      "version": "1.1.0",
+      "description": "中枢协同层工件: 状态同步（证据驱动流转）、变更单（冻结+spec_version; v1.1 起可扫码算传递依赖影响，逐项带依赖边证据）、失败分型（代码 bug / 规范缺陷），按 SDD v2 文件式任务流口径落盘",
       "author": "panzhenhai520",
       "repository": "https://github.com/panzhenhai520/spec-kit",
       "bundled": true,

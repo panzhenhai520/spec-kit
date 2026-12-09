@@ -35,5 +35,20 @@ specify preset add hub-team
 
 | 包 | 类型 | 内容 |
 |---|---|---|
-| `extensions/hub-flow/` | Extension v1.0.0 | 状态同步 / 变更单 / 失败分型三命令 + 确定性脚本 `scripts/hub_flow.py` |
+| `extensions/hub-flow/` | Extension v1.1.0 | 状态同步 / 变更单 / 失败分型三命令 + 确定性脚本 `scripts/hub_flow.py`；v1.1 起变更单可 `--impact-from-codegraph` 扫码算影响（vendored codegraph，见下） |
 | `presets/hub-team/` | Preset v1.0.0 | 章程要点入宪法模板、技术方案与选型调研入 plan 模板、溯源区入 spec 模板、证据注记入 tasks 模板（均为 append） |
+
+## hub-flow v1.1 的 codegraph 运行时依赖
+
+变更单扫码模式（`--impact-from-codegraph`）跑扩展内 vendored 的
+codegraph（P5D 集成版，原作者高斯；来源/校验/对接方式见
+`extensions/hub-flow/vendor/PROVENANCE.md`）。执行机上跑 codegraph 的
+Python 须另装：
+
+```bash
+pip install pyyaml "tree-sitter-language-pack==1.29.0"   # 须 1.x; 2.x 不兼容
+```
+
+用 `--cg-python` 或环境变量 `HUB_FLOW_CG_PYTHON` 指向该 Python。
+图状态落目标仓 `.p5d/code/<仓名>.sqlite3`（本地 SQLite 后端），
+随仓走、增量 update。依赖缺失或扫不出时变更单明示回退骨架，不冒充。

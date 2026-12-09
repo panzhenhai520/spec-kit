@@ -3,8 +3,8 @@ schema_version: "1.0"
 extension:
   id: "hub-flow"
   name: "Hub Flow（中枢协同层）"
-  version: "1.0.0"
-  description: "中枢协同层工件: 状态同步（证据驱动流转）、变更单（冻结+spec_version）、失败分型（代码 bug / 规范缺陷），按 SDD v2 文件式任务流口径落盘"
+  version: "1.1.0"
+  description: "中枢协同层工件: 状态同步（证据驱动流转）、变更单（冻结+spec_version; v1.1 起可 --impact-from-codegraph 扫码算传递依赖影响，逐项带依赖边证据）、失败分型（代码 bug / 规范缺陷），按 SDD v2 文件式任务流口径落盘"
   category: "process"
   effect: "read-write"
   author: "panzhenhai520（人海科技总部）"
@@ -24,9 +24,12 @@ provides:
         - scripts/hub_flow.py
     - name: "speckit.hub-flow.change"
       file: "commands/speckit.hub-flow.change.md"
-      description: "立变更单: 冻结在办 feature、spec_version 递增、生成影响清单骨架（条目留空待人裁定）"
+      description: "立变更单: 冻结在办 feature、spec_version 递增、影响清单（默认骨架; --impact-from-codegraph 时由 vendored codegraph 扫码算出传递依赖, 逐项带证据边; 扫不出明示回退骨架）"
       resources:
         - scripts/hub_flow.py
+        - scripts/codegraph_impact.py
+        - scripts/local_store.py
+        - vendor/codegraph
     - name: "speckit.hub-flow.triage"
       file: "commands/speckit.hub-flow.triage.md"
       description: "失败分型: 立分型单骨架（判定要点清单）; 裁定后按代码 bug / 规范缺陷回写状态"

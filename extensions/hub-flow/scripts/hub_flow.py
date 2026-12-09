@@ -3,13 +3,17 @@
 
 子命令:
   sync    读 feature 的 tasks.md 完成度与 converge 结论，产出状态流转记录
-  change  立变更单骨架：冻结 + spec_version 递增 + 影响清单骨架（留空待填）
+  change  立变更单：冻结 + spec_version 递增 + 影响清单（默认骨架；
+          --impact-from-codegraph 时由 vendored codegraph 扫码算出）
   triage  立失败分型单骨架；给定 --kind 时按分型回写状态
 
 纪律（SDD v2 定稿）:
   - 无证据不流转: 每条 transition 必须带 evidence 文件路径且文件须存在。
   - 状态命名对齐 grokworkflow 英文状态机；中文名为注释口径。
-  - 影响清单只给骨架，条目由人裁定后填，工具不自动编造。
+  - 影响清单默认只给骨架，条目由人裁定后填，工具不自动编造；
+    --impact-from-codegraph 时影响条目由 codegraph 扫码算出并逐项带
+    依赖边证据（处置仍由人裁定）；扫不出/未建图时明示回退骨架，
+    不许假装算过。
 
 状态文件: <feature>/hub-state.json（机器面，含 transitions 流转记录）。
 仅用标准库，Python >= 3.11。
@@ -18,7 +22,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -214,13 +220,118 @@ def next_seq(directory: Path, prefix: str, date: str) -> int:
     return n + 1
 
 
-def write_change(feature: Path, st: dict, args, kind: str = "change") -> Path:
+IMPACT_TABLE_HEAD = """| # | 受影响对象（task / 契约 / 文件） | 影响层级 | 处置（再生 / 冻结 / 不动） |
+|---|---|---|---|
+| 1 | （待填） | （待填） | （待填） |"""
+
+
+def _mname(key: str) -> str:
+    return key if key else "(root)"
+
+
+def _impact_skeleton() -> str:
+    return f"""## 影响清单（骨架）
+
+> 纪律: 本节只给骨架。受影响条目由人对照依赖图与契约裁定后逐条填入，
+> 工具不自动编造影响条目。未裁定前不许动规范链。
+
+{IMPACT_TABLE_HEAD}"""
+
+
+def _impact_failed(error: str) -> str:
+    return f"""## 影响清单（骨架——codegraph 扫码未完成，明示回退）
+
+> ⚠ 本单要求 --impact-from-codegraph 扫码计算影响，但未能完成：{error}
+> 影响清单已回退骨架模式：以下条目由人裁定后填，**没有任何条目是扫码算出的**，
+> 不许把本单当作已做过依赖分析。未裁定前不许动规范链。
+
+{IMPACT_TABLE_HEAD}"""
+
+
+def _impact_computed(imp: dict) -> str:
+    g = imp["graph"]
+    targets = "；".join(f"`{t['file']}`（模块 `{_mname(t['module'])}`）" for t in imp["targets"])
+    lines = ["""## 影响清单（codegraph 扫码算出）
+
+> 来源: vendored codegraph（P5D 集成版，作者 高斯）对目标仓扫码建图，
+> 由 detect.transitive_dependents 沿模块依赖边反向传递计算；每项证据
+> 为到达该模块的依赖边链。处置列仍由人裁定后填——工具只给影响事实。""",
+             f"> 仓: `{imp['repo']}` @ {imp.get('head') or '（无 git head）'}；"
+             f"图: {g['modules']} 模块 / {g['module_edges']} 条模块边 / {g['files']} 文件 / {g['file_edges']} 条文件 import 边；"
+             f"建图方式: {imp['build_mode']}。",
+             f"> 变更目标文件: {targets}。",
+             ""]
+    items = imp["impact"]
+    if not items:
+        lines.append("扫码结论: 图上没有任何模块（传递）依赖目标模块——影响为零是扫码算出的结论，不是未算。")
+    else:
+        lines.append("| # | 受影响模块 | 影响层级 | 证据（依赖边链） | 处置（待裁定） |")
+        lines.append("|---|---|---|---|---|")
+        for i, it in enumerate(items, 1):
+            chain = " → ".join(
+                f"`{_mname(h['from'])}` →(import×{h['weight']}" + (f"，lazy×{h['lazy_weight']}" if h['lazy_weight'] else "") + ")"
+                for h in it["chain"])
+            last = it["chain"][-1]
+            ev = f"{chain} `{_mname(last['to'])}`"
+            if it.get("file_edges"):
+                fe = "；".join(f"{e['src']}:{e['line']} → {e['dst']}"
+                               + (f"（{', '.join(e['names'])}）" if e["names"] else "")
+                               for e in it["file_edges"])
+                ev += f"<br>文件边: {fe}"
+                if it.get("file_edges_total", 0) > len(it["file_edges"]):
+                    ev += f"（共 {it['file_edges_total']} 条）"
+            level = "直接依赖" if it["distance"] == 1 else f"传递依赖（{it['distance']} 跳）"
+            lines.append(f"| {i} | `{_mname(it['module'])}` | {level} | {ev} | （待裁定） |")
+    hot = imp.get("hot_findings") or []
+    if hot:
+        lines += ["", "### codegraph change_impact 提示（热点共变，检测器原文）", ""]
+        lines += [f"- {h['summary']}" for h in hot]
+    return "\n".join(lines)
+
+
+def render_impact(impact: dict | None) -> str:
+    if impact is None:
+        return _impact_skeleton()
+    if not impact.get("ok"):
+        return _impact_failed(impact.get("error") or "未知原因")
+    return _impact_computed(impact)
+
+
+def run_codegraph_impact(args, feature: Path) -> dict:
+    """子进程跑 scripts/codegraph_impact.py 算影响; 一切失败收成 {ok: False}。"""
+    repo = getattr(args, "repo", None)
+    if not repo:
+        r = subprocess.run(["git", "-C", str(feature), "rev-parse", "--show-toplevel"],
+                           capture_output=True, text=True)
+        repo = r.stdout.strip() if r.returncode == 0 else os.getcwd()
+    script = Path(__file__).resolve().parent / "codegraph_impact.py"
+    python = getattr(args, "cg_python", None) or os.environ.get("HUB_FLOW_CG_PYTHON") or sys.executable
+    cmd = [python, str(script), "--repo", repo]
+    for tf in getattr(args, "target_file", None) or []:
+        cmd += ["--target-file", tf]
+    if getattr(args, "cg_db", None):
+        cmd += ["--db", args.cg_db]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "codegraph 扫码超时（1800s）"}
+    lines = (r.stdout or "").strip().splitlines()
+    if lines:
+        try:
+            return json.loads(lines[-1])
+        except json.JSONDecodeError:
+            pass
+    return {"ok": False, "error": f"对接脚本无有效输出（exit {r.returncode}）: {(r.stderr or '')[-400:]}"}
+
+
+def write_change(feature: Path, st: dict, args, kind: str = "change", impact: dict | None = None) -> Path:
     date = datetime.now(timezone.utc).strftime("%Y%m%d")
     chg_dir = feature / "changes"
     chg_dir.mkdir(exist_ok=True)
     seq = next_seq(chg_dir, "CHG", date)
     slug = slugify(args.title)
     path = chg_dir / f"CHG-{date}-{seq:02d}-{slug}.md"
+    impact_section = render_impact(impact)
     body = f"""# 变更单 {path.stem}
 
 - 类型: {kind}（change=需求变更 / bug / spec-fix=规范缺陷回溯）
@@ -240,14 +351,7 @@ def write_change(feature: Path, st: dict, args, kind: str = "change") -> Path:
 - tasks 层: （待填）
 - code 层: （待填）
 
-## 影响清单（骨架）
-
-> 纪律: 本节只给骨架。受影响条目由人对照依赖图与契约裁定后逐条填入，
-> 工具不自动编造影响条目。未裁定前不许动规范链。
-
-| # | 受影响对象（task / 契约 / 文件） | 影响层级 | 处置（再生 / 冻结 / 不动） |
-|---|---|---|---|
-| 1 | （待填） | （待填） | （待填） |
+{impact_section}
 
 ## 冻结与解冻
 
@@ -266,8 +370,14 @@ def cmd_change(args: argparse.Namespace) -> int:
     feature = Path(args.feature).resolve()
     st = load_state(feature)
     cur = st["state"]
+    impact = None
+    if getattr(args, "impact_from_codegraph", False):
+        if not (getattr(args, "target_file", None) or []):
+            impact = {"ok": False, "error": "未提供 --target-file：没有目标文件就算不出影响"}
+        else:
+            impact = run_codegraph_impact(args, feature)
     st["spec_version"] = int(st.get("spec_version", 1)) + 1
-    path = write_change(feature, st, args, kind=args.kind)
+    path = write_change(feature, st, args, kind=args.kind, impact=impact)
     freeze_states = {"claimed", "testing", "submitted", "accepted", "completed", "closed"}
     if cur in freeze_states:
         st["frozen"] = True
@@ -279,8 +389,13 @@ def cmd_change(args: argparse.Namespace) -> int:
         if cur is None:
             st["state"] = "dispatched"
     save_state(feature, st)
-    print(json.dumps({"change_file": str(path), "spec_version": st["spec_version"],
-                      "frozen": st["frozen"], "transition": tr}, ensure_ascii=False))
+    out = {"change_file": str(path), "spec_version": st["spec_version"],
+           "frozen": st["frozen"], "transition": tr}
+    if impact is not None:
+        out["impact"] = ({"ok": True, "affected_modules": len(impact["impact"]),
+                          "graph": impact["graph"], "build_mode": impact["build_mode"]}
+                         if impact.get("ok") else {"ok": False, "error": impact.get("error")})
+    print(json.dumps(out, ensure_ascii=False))
     return 0
 
 
@@ -376,12 +491,20 @@ def main() -> int:
     p.add_argument("--note", default="")
     p.set_defaults(fn=cmd_sync)
 
-    p = sub.add_parser("change", help="立变更单: 冻结 + spec_version 递增 + 影响清单骨架")
+    p = sub.add_parser("change", help="立变更单: 冻结 + spec_version 递增 + 影响清单（骨架或 codegraph 扫码）")
     p.add_argument("feature")
     p.add_argument("--title", required=True)
     p.add_argument("--description", default="")
     p.add_argument("--kind", choices=["change", "bug", "spec-fix"], default="change")
     p.add_argument("--operator", default="hub-flow")
+    p.add_argument("--impact-from-codegraph", action="store_true",
+                   help="用 vendored codegraph 对目标仓扫码建图, 把传递依赖影响算进影响清单（逐项带依赖边证据）; 扫不出明示回退骨架")
+    p.add_argument("--repo", default=None, help="目标代码仓（默认: feature 所在 git 仓根）")
+    p.add_argument("--target-file", action="append", default=None,
+                   help="变更目标文件（仓内相对路径, 可重复）; --impact-from-codegraph 时必填")
+    p.add_argument("--cg-db", default=None, help="codegraph 图状态文件（默认 <repo>/.p5d/code/<仓名>.sqlite3）")
+    p.add_argument("--cg-python", default=None,
+                   help="跑 codegraph 的 Python（须装 pyyaml + tree-sitter-language-pack; 或用环境变量 HUB_FLOW_CG_PYTHON）")
     p.set_defaults(fn=cmd_change)
 
     p = sub.add_parser("triage", help="失败分型: 立分型单骨架; 给 --kind 时按分型回写状态")

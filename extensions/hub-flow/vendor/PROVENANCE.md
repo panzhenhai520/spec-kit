@@ -1,0 +1,63 @@
+# Vendored: codegraph（来源与口径）
+
+本目录 `codegraph/` 是**逐字节 vendored** 的副本，文件未做任何改动
+（入库时 md5 与源头逐一核对，见下）。
+
+## 来源
+
+- 源头：P5D 项目生产代码 `.18:/srv/p5d-app/codegraph/`
+  （容器 `p5d-t1271-p5d`，2026-12-09 取出）。
+- 对照副本：`.18:/srv/p5d-data/material/food-hg/src/codegraph/`——同一
+  代码的较早修订（store 同为 PostgreSQL 版），本包以生产副本为准。
+- 原作者：**高斯**（总部执行智能体 Grok Bot）；后集成进 P5D 项目，
+  在 P5D 内以 `p5d code map|update|gaps|expand|tree` 子命令形态运行，
+  是「主动式缺口检测驱动引擎」的代码侧扫描器组（五大家族检测器中
+  code.* 一组：dependency_cycle / change_impact / interface_mismatch /
+  module_outlier + expanded 级三件）。
+- 能力：tree-sitter 多语言扫码（specs/*.yaml 驱动，10 语言）→
+  import 依赖解析（resolve）→ Level-1 模块图（modmap：deps in/out、
+  churn、owners）→ 检测器（detect：含 `change_impact` 与
+  `transitive_dependents` 传递依赖计算）。
+
+## 入库校验（md5，2026-12-09 与源头一致）
+
+```
+760b1dd2492985d95a0f5cec6ba3c3ce  __init__.py
+2651aabad0aece26097c99ff70af1e81  cli.py
+8cb03c523fbf0ef7c1384a1a90e7d7f3  core.py
+aeda05846c08a1bf3398fcefdb83c8e5  detect.py
+212fee1b57e640ddf36f5b05f8e89746  expand.py
+1b7c3353e74452afc95db89f6c6df3b3  git.py
+3048f76837792bc5405639325d2b1602  langs.py
+01b9b6220732db05bbf424fd7e71d830  modmap.py
+fb3a69cb96177a3765324041185e85eb  neo.py
+23f846ae14ade0fc39fbb48b22321c82  resolve.py
+fa100acdf494f35f4ef60955adf511e1  scan.py
+780020cbc60d9c36e6255210b1abe485  store.py
+```
+（specs/*.yaml 同为原样拷贝，入库时与源头逐一比对一致。）
+
+## 运行时依赖（按其原要求登记）
+
+- Python >= 3.11
+- `tree-sitter-language-pack` **1.x**（scan/langs 的解析器来源；
+  实测 1.29.0 可用。2.x 已改 API、无 `get_parser`，不兼容；
+  配套 `tree-sitter` 0.25+）
+- `pyyaml`（语言 specs 加载）
+- 原 P5D 运行面另有：`psycopg` + P5D 内部模块 `p5d_storage`
+  （store.py 的 PostgreSQL 后端）、`hypergraph` 包与 Neo4j 驱动
+  （expand.py / neo.py / core.project_graph 的超图面）。
+
+## hub-flow 的对接方式（不改算法，只换存储后端）
+
+原 `store.py` 把图状态存 PostgreSQL（经 P5D 内部 `p5d_storage` 取
+DSN），普通席位机没有这套运行面。hub-flow 的对接脚本
+`scripts/codegraph_impact.py` **不修改 vendored 代码**，只在运行时把
+`codegraph.core.Store` 换成 `scripts/local_store.py`——一个实现同一
+Store 接口的本地 SQLite 后端（原作者自己也做过 SQLite→PostgreSQL 的
+后端迁移，store 是既定的集成缝）。扫码、依赖解析、模块图构建、
+`detect.transitive_dependents` / `detect.change_impact` 全部跑 vendored
+原码。超图面（expand/neo）不在本次对接范围内，未启用。
+
+在 P5D 本机使用时，应直接用 P5D 自带的 `p5d code`（原生 PG 后端），
+不要用本包的本地后端重复建图。
